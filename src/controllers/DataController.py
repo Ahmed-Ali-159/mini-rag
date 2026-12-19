@@ -27,11 +27,11 @@ class DataController(BaseController):   # DataController inherits from BaseContr
 
         return True, ResponseSignal.FILE_VALIDATED_SUCCESS.value
 
-    def generate_unique_filename(self, orig_file_name: str, project_id: str) -> str:
+    def generate_unique_filepath(self, orig_file_name: str, project_id: str) -> str:
         """
-        Generate a unique filename by appending a random string to the original filename.
+        Generate a unique file path by appending a random string to the original filename.
         This helps in avoiding filename collisions when multiple files are uploaded.
-        The main purpose of this function is to ensure that each uploaded file has a unique name, even if multiple files with the same original name are uploaded to the same project.
+        The main purpose of this function is to ensure that each uploaded file has a unique path, even if multiple files with the same original name are uploaded to the same project.
         """
 
         random_key = self.generate_random_string()  # Generate a random string for uniqueness
@@ -46,7 +46,7 @@ class DataController(BaseController):   # DataController inherits from BaseContr
             random_key = self.generate_random_string()  # Generate a new random string
             new_file_path = os.path.join(project_path, random_key + "_" + cleaned_file_name)  # Create a new file path
 
-        return new_file_path  # Return the unique file path
+        return new_file_path, random_key + "_" + cleaned_file_name  # Return the unique file path and the random key
 
     def get_clean_file_name(self, orig_file_name: str) -> str:
         """
