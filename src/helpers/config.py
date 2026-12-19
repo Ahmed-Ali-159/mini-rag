@@ -1,4 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent  # .../mini-rag/src
 
 class Settings(BaseSettings):
 
@@ -9,8 +12,10 @@ class Settings(BaseSettings):
     FILE_MAX_SIZE_MB: int  # Maximum file size in MB for upload
     FILE_DEFAULT_CHUNK_SIZE: int  # Default chunk size in bytes for file processing
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",  # Path to the .env file
+        env_file_encoding="utf-8",  # Encoding of the .env file
+    )
 
 def get_settings() -> Settings:
     return Settings()
