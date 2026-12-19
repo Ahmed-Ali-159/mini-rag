@@ -2,10 +2,13 @@ from fastapi import FastAPI, APIRouter, Depends, UploadFile, status
 from fastapi.responses import JSONResponse
 import os
 from helpers.config import get_settings, Settings
-from controllers import DataController, ProjectController
+from controllers import DataController, ProjectController, ProcessController
 import aiofiles
 from models import ResponseSignal
+from .schemes.data import ProcessRequest
+
 import logging
+
 
 logger = logging.getLogger("uvicorn.error")  # Use uvicorn's logger for logging errors
 
@@ -59,4 +62,48 @@ async def upload_data(project_id: str, file: UploadFile,
             "file_id": file_id
         }
     )
+
+
+@data_router.post("/process/{project_id}")
+async def process_endpoint(project_id: str, process_request: ProcessRequest):
+    """
+    Endpoint to process the uploaded file based on the provided parameters.
+    This endpoint will handle the processing of the file, including splitting it into chunks.
+    """
+    file_id = process_request.file_id  # Extract the file ID from the request
+    chunk_size = process_request.chunk_size  # Extract the chunk size from the request
+    overlap_size = process_request.overlap_size  # Extract the overlap size from the request
+    
+    process_controller = ProcessController(project_id=project_id)
+
+
+    # Get the content of the uploaded file
+    file_content = process_controller.get_file_content(file_id=file_id)
+
+    # Process the content of the uploaded file by splitting it into chunks
+    file_chunks = process_controller.process_file_content(
+            file_content=file_content,
+            file_id=file_id,
+            chunk_size=chunk_size,
+            overlap_size=overlap_size
+        )
+
+    if file_chunks is None or len(file_chunks) == 0:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "signal": ResponseSignal.PROCESSING_FAILED.value
+                }
+        )
+
+    return file_chunks  # Return the processed file chunks as the response
+    
+    # return JSONResponse(
+    #         status_code=status.HTTP_200_OK,
+    #         content={
+    #             "signal": ResponseSignal.PROCESSING_SUCCESS.value,
+    #             "chunks": file_chunks
+    #         }
+    #     )
+
 
