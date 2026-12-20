@@ -35,6 +35,7 @@ class DataChunk(BaseModel):
     chunk_metadata: dict 
     chunk_order: int = Field(..., gt=0, description="Order of the chunk in the sequence of chunks")
     chunk_project_id: ObjectId
+    chunk_asset_id: ObjectId
 
     @classmethod
     def get_indexes(cls):

@@ -27,6 +27,9 @@ class ProcessController(BaseController):
         file_extension = self.get_file_extension(file_id=file_id)  # Get the file extension
         file_path = os.path.join(self.project_path, file_id)  # Construct the full path to the file
 
+        if not os.path.exists(file_path):
+            return None
+
         if file_extension == ProcessingEnum.TEXT.value:
             return TextLoader(file_path, encoding="utf-8")  # Use TextLoader for .txt files
         elif file_extension == ProcessingEnum.PDF.value:
@@ -40,9 +43,10 @@ class ProcessController(BaseController):
         This method abstracts away the details of how to load different file types.
         """
         loader = self.get_file_loader(file_id=file_id)  # Get the appropriate loader for the file
-        return loader.load()  # Load and return the content of the file
+        if loader:    
+            return loader.load()  # Load and return the content of the file
                               # .load() returns a list of Document objects, each containing the content and metadata of the file 
-    
+        return None
 
     def process_file_content(self, file_content: list, file_id: str, chunk_size: int = 100, overlap_size: int = 20):
         """
