@@ -1,0 +1,28 @@
+services:
+  mongodb:
+    image: mongo:7-jammy
+    
+    container_name: mongodb
+    
+    ports:
+      - "27007:27017"         # Map host port 27007 to container port 27017
+    
+    volumes:
+      - mongodata:/data/db    # Persist MongoDB data to the host machine in ./mongodb where /data/db is the default data directory for MongoDB in the container
+    
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD}
+    
+    networks:                 # Connect the MongoDB container to the backend network
+      - backend
+    
+    restart: always           # Ensure the MongoDB container restarts automatically if it crashes or the Docker daemon restarts
+
+
+
+networks:
+  backend:
+
+volumes:
+  mongodata:
