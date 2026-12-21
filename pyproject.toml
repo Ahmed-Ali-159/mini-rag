@@ -16,6 +16,7 @@ dependencies = [
     "pymupdf>=2.3",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.37",
+    "qdrant-client>=1.21.0",
     "uvicorn[standard]>=0.58.0",
 ]
 
