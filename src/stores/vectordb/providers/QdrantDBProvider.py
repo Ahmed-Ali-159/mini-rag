@@ -3,6 +3,7 @@ from ..VectorDBEnums import DistanceMethodEnums
 import logging
 from qdrant_client import models, QdrantClient
 from typing import List
+from models.db_schemes import RetrievedDocument
 
 class QdrantDBProvider(VectorDBInterface):
 
@@ -53,41 +54,122 @@ class QdrantDBProvider(VectorDBInterface):
 
         return False
 
-    def insert_one(self, collection_name: str, text: str, vector: list,
-                       metadata: dict=None, record_id: str=None):
+    # def insert_one(self, collection_name: str, text: str, vector: list,
+    #                    metadata: dict=None, record_id: str=None):
 
+    #     if not self.is_collection_existed(collection_name=collection_name):
+    #         self.logger.error(f"Can not insert new record to non-existed collection {collection_name}")
+    #         return False
+
+    #     try:
+    #         _ = self.client.upload_records(
+    #             collection_name = collection_name,
+    #             records = [
+    #                 models.Record(
+    #                     id = [record_id],
+    #                     vector = vector,
+    #                     payload = {
+    #                         "text": text,
+    #                         "metadata": metadata
+    #                     }
+    #                 )
+    #             ]
+    #         )
+    #     except Exception as e:
+    #         self.logger.error("Error while inserting batch: {e}")
+    #         return False
+
+    #     return True
+
+    # def insert_many(self, collection_name: str, texts: list,
+    #                 vectors: list, metadata: list=None,
+    #                 record_ids: list=None, batch_size: int = 50):
+
+    #     if metadata is None:
+    #         metadata = [None] * len(texts)
+
+    #     if record_ids is None:
+    #         record_ids = list(range(0, len(texts)))
+
+    #     for i in range(0, len(texts), batch_size):
+    #         batch_end = i + batch_size
+
+    #         batch_texts = texts[i:batch_end]
+    #         batch_vectors = vectors[i:batch_end]
+    #         batch_metadata = metadata[i:batch_end]
+    #         batch_record_ids = record_ids[i:batch_end]
+
+    #         batch_records = [
+    #             models.Record(
+    #             id = batch_record_ids[x],
+    #             vector = batch_vectors[x],
+    #             payload = {
+    #                 "text": batch_texts[x],
+    #                 "metadata": batch_metadata[x]
+    #                 }
+    #             )
+
+    #             for x in range(len(batch_texts))
+    #         ]
+
+    #         try:
+    #             _ = self.client.upload_records(
+    #                         collection_name = collection_name,
+    #                         records = batch_records
+    #             )
+    #         except Exception as e:
+    #             self.logger.error(f"Error while inserting batch: {e}")
+    #             return False
+
+    #     return True
+
+    def insert_one(
+    self,
+    collection_name: str,
+    text: str,
+    vector: list,
+    metadata: dict = None,
+    record_id: int = None,
+):
         if not self.is_collection_existed(collection_name=collection_name):
             self.logger.error(f"Can not insert new record to non-existed collection {collection_name}")
             return False
 
+        point_id = int(record_id) if record_id is not None else 0
+        payload = {"text": text, "metadata": metadata}
+
         try:
-            _ = self.client.upload_records(
-                collection_name = collection_name,
-                records = [
-                    models.Record(
-                        vector = vector,
-                        payload = {
-                            "text": text,
-                            "metadata": metadata
-                        }
+            self.client.upsert(
+                collection_name=collection_name,
+                points=[
+                    models.PointStruct(
+                        id=point_id,
+                        vector=vector,
+                        payload=payload,
                     )
-                ]
+                ],
             )
         except Exception as e:
-            self.logger.error("Error while inserting batch: {e}")
+            self.logger.exception(f"Error while inserting record: {e}")
             return False
 
         return True
 
-    def insert_many(self, collection_name: str, texts: list,
-                    vectors: list, metadata: list=None,
-                    record_ids: list=None, batch_size: int = 50):
 
+    def insert_many(
+        self,
+        collection_name: str,
+        texts: list,
+        vectors: list,
+        metadata: list = None,
+        record_ids: list = None,
+        batch_size: int = 50,
+    ):
         if metadata is None:
             metadata = [None] * len(texts)
 
         if record_ids is None:
-            record_ids = [None] * len(texts)
+            record_ids = list(range(len(texts)))
 
         for i in range(0, len(texts), batch_size):
             batch_end = i + batch_size
@@ -95,40 +177,57 @@ class QdrantDBProvider(VectorDBInterface):
             batch_texts = texts[i:batch_end]
             batch_vectors = vectors[i:batch_end]
             batch_metadata = metadata[i:batch_end]
+            batch_record_ids = record_ids[i:batch_end]
 
-            batch_records = [
-                models.Record(
-                vector = batch_vectors[x],
-                payload = {
-                    "text": batch_texts[x],
-                    "metadata": batch_metadata[x]
-                    }
+            batch_points = [
+                models.PointStruct(
+                    id=int(batch_record_ids[x]),
+                    vector=batch_vectors[x],
+                    payload={
+                        "text": batch_texts[x],
+                        "metadata": batch_metadata[x],
+                    },
                 )
-
                 for x in range(len(batch_texts))
             ]
 
             try:
-                _ = self.client.upload_records(
-                            collection_name = collection_name,
-                            records = batch_records
+                self.client.upsert(
+                    collection_name=collection_name,
+                    points=batch_points,
                 )
             except Exception as e:
-                self.logger.error("Error while inserting batch: {e}")
+                self.logger.exception(f"Error while inserting batch: {e}")
                 return False
 
         return True
 
+    # def search_by_vector(self, collection_name: str, vector: list, limit: int = 5):
+        
+    #     return self.client.search(
+    #         collection_name = collection_name,
+    #         query_vector = vector,
+    #         limit = limit
+    #     )
     def search_by_vector(self, collection_name: str, vector: list, limit: int = 5):
-        
-        return self.client.search(
-            collection_name = collection_name,
-            query_vector = vector,
-            limit = limit
-        )
-        
-        
-    
+        if not self.is_collection_existed(collection_name):
+            return []
 
-    
-        
+        results = self.client.query_points(
+            collection_name=collection_name,
+            query=vector,
+            limit=limit,
+            with_payload=True,
+        ).points
+
+        if not results or len(results) == 0:
+            return None
+
+        return [
+            RetrievedDocument(**{
+                "score":result.score,
+                "text": result.payload["text"]
+            })
+            for result in results
+        ]
+            
