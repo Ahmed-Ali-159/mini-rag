@@ -163,6 +163,8 @@ class CoHereProvider(LLMInterface):
 
         http_client = httpx.Client(timeout=timeout)
         self.client = cohere.Client(api_key=self.api_key, httpx_client=http_client)
+
+        self.enums = CoHereEnums
         self.logger = logging.getLogger(__name__)
 
     def set_generation_model(self, model_id: str):
