@@ -1,10 +1,9 @@
-from xxlimited import foo
-
 from .BaseController import BaseController
 from models.db_schemes import Project, DataChunk
 from stores.llm.LLMEnums import DocumentTypeEnum
 from typing import List
 import json
+import logging
 
 class NLPController(BaseController):
 
@@ -15,6 +14,8 @@ class NLPController(BaseController):
         self.generation_client = generation_client
         self.embedding_client = embedding_client
         self.template_parser = template_parser
+
+        self.logger = logging.getLogger(__name__)
 
     def create_collection_name(self, project_id: str):
         return f"collection_{project_id}".strip()
@@ -132,6 +133,8 @@ class NLPController(BaseController):
 
     def answer_rag_question(self, project: Project, query: str, limit: int = 10):
 
+        answer, full_prompt, chat_history = None, None, None
+
         # Step 1: retrieve related documents
         retrieved_documents = self.search_vector_db_collection(
             project=project,
@@ -139,8 +142,12 @@ class NLPController(BaseController):
             limit=limit
         )
 
+        if not retrieved_documents:
+            self.logger.warning(f"No documents retrieved for project_id={project.project_id}")
+            return None, None, None
+
         if not retrieved_documents or len(retrieved_documents) == 0:
-            return None
+            return answer, full_prompt, chat_history
 
         # Step 2: Construct LLM prompt
         system_prompt = self.template_parser.get("rag", "system_prompt")
@@ -162,7 +169,9 @@ class NLPController(BaseController):
             for idx, doc in enumerate(retrieved_documents)
         ])
 
-        footer_prompt = self.template_parser.get("rag", "footer_prompt")
+        footer_prompt = self.template_parser.get("rag", "footer_prompt",{
+            "query":query
+        })
 
         chat_history = [
             self.generation_client.construct_prompt(
@@ -178,4 +187,8 @@ class NLPController(BaseController):
             chat_history=chat_history
         )
 
+        self.logger.info(
+    f"RAG debug: docs={len(retrieved_documents)}, prompt_len={len(full_prompt or '')}, answer={answer!r}"
+)
+        
         return answer, full_prompt, chat_history
