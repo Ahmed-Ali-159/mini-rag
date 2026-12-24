@@ -9,17 +9,22 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "aiofiles>=25.1.0",
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
     "cohere>=7.4.0",
     "fastapi>=0.168.3",
     "groq>=1.7.0",
     "langchain-community>=0.4.2",
     "motor>=3.7.1",
     "openai>=3.74.1",
+    "psycopg2-binary>=2.9.13",
+    "psycopg[binary]>=3.3.11",
     "pydantic-settings>=2.16.4",
     "pymupdf>=2.3",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.37",
     "qdrant-client>=1.21.0",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.58.0",
 ]
 
