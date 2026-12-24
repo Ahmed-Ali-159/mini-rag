@@ -14,7 +14,7 @@ class ProjectController(BaseController):   # ProjectController inherits from Bas
         Get the directory path for a specific project.
         If the directory does not exist, it will be created.
         """
-        project_dir = os.path.join(self.file_dir, project_id)
+        project_dir = os.path.join(self.file_dir, str(project_id))
         
         # Create the directory if it doesn't exist
         if not os.path.exists(project_dir):

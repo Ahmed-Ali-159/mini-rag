@@ -12,8 +12,14 @@ class Settings(BaseSettings):
     FILE_MAX_SIZE_MB: int           # Maximum file size in MB for upload
     FILE_DEFAULT_CHUNK_SIZE: int    # Default chunk size in bytes for file processing
     
-    MONGODB_URL: str                # MongoDB connection URL
-    MONGODB_DATABASE: str           # MongoDB database name
+    # MONGODB_URL: str                # MongoDB connection URL
+    # MONGODB_DATABASE: str           # MongoDB database name
+
+    POSTGRES_USERNAME: str
+    POSTGRES_PASSWORD: str
+    POSTGRES_HOST: str
+    POSTGRES_PORT: int
+    POSTGRES_MAIN_DATABASE: str
 
     GENERATION_BACKEND: str
     EMBEDDING_BACKEND: str

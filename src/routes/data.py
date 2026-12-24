@@ -25,7 +25,7 @@ data_router = APIRouter(
 # This endpoint will take a file and store it in the local storage
 # it will take the project id to put the file in the correct folder to apply the concept of multi-tenancy
 @data_router.post("/upload/{project_id}")
-async def upload_data(request: Request, project_id: str, file: UploadFile, 
+async def upload_data(request: Request, project_id: int, file: UploadFile, 
                       app_settings: Settings = Depends(get_settings)):   
 
     project_model = await ProjectModel.create_instance(
@@ -72,7 +72,7 @@ async def upload_data(request: Request, project_id: str, file: UploadFile,
     )
 
     asset_resource = Asset(
-        asset_project_id=project.id,
+        asset_project_id=project.project_id,
         asset_type=AssetTypeEnum.FILE.value,
         asset_name=file_id,
         asset_size=os.path.getsize(file_path)
@@ -84,13 +84,13 @@ async def upload_data(request: Request, project_id: str, file: UploadFile,
         status_code=status.HTTP_200_OK,
         content={
             "signal": ResponseSignal.FILE_UPLOAD_SUCCESS.value,
-            "file_id": str(asset_record.id),
+            "file_id": str(asset_record.asset_id),
         }
     )
 
 
 @data_router.post("/process/{project_id}")
-async def process_endpoint(request: Request, project_id: str, process_request: ProcessRequest):
+async def process_endpoint(request: Request, project_id: int, process_request: ProcessRequest):
     """
     Endpoint to process the uploaded file based on the provided parameters.
     This endpoint will handle the processing of the file, including splitting it into chunks.
@@ -114,7 +114,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
 
     if process_request.file_id:
         asset_record = await asset_model.get_asset_record(
-            asset_project_id=project.id,
+            asset_project_id=project.project_id,
             asset_name=process_request.file_id
         )
 
@@ -127,18 +127,18 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
                     )
 
         project_file_ids = {
-            asset_record.id: asset_record.asset_name
+            asset_record.asset_: asset_record.asset_name
         }
 
     else:
                 
         project_files = await asset_model.get_all_project_assets(
-            asset_project_id=project.id, 
+            asset_project_id=project.project_id, 
             asset_type=AssetTypeEnum.FILE.value
         )
 
         project_file_ids = {
-            record.id: record.asset_name
+            record.asset_id: record.asset_name
             for record in project_files
         }
             
@@ -162,7 +162,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
         )
 
     if do_reset == 1:
-        _ = await chunk_model.delete_chunk_by_project_id(project_id=project.id)
+        _ = await chunk_model.delete_chunk_by_project_id(project_id=project.project_id)
 
     for asset_id, file_id in project_file_ids.items():
         # Get the content of the uploaded file
@@ -193,7 +193,7 @@ async def process_endpoint(request: Request, project_id: str, process_request: P
                 chunk_text=chunk.page_content,
                 chunk_metadata=chunk.metadata,
                 chunk_order=i+1,
-                chunk_project_id=project.id,
+                chunk_project_id=project.project_id,
                 chunk_asset_id=asset_id
             )
             for i, chunk in enumerate(file_chunks)

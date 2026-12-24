@@ -19,6 +19,18 @@ services:
     
     restart: always           # Ensure the MongoDB container restarts automatically if it crashes or the Docker daemon restarts
 
+  pgvector:
+    image: pgvector/pgvector:1.0.0-pg19
+    container_name: pgvector
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql
+    environment:
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    networks:
+      - backend
+    restart: always
 
 
 networks:
@@ -26,3 +38,4 @@ networks:
 
 volumes:
   mongodata:
+  pgvector_data:
